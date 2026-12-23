@@ -392,25 +392,15 @@
             '<p class="checkout-section-heading">Faktura</p>' +
             '<label class="checkout-checkbox-row">' +
               '<input type="checkbox" id="coInvoiceCheck">' +
-              '<span>Chcę otrzymać fakturę</span>' +
+              '<span>Chcę otrzymać fakturę na firmę</span>' +
             '</label>' +
             '<div id="coInvoiceWrap" class="checkout-wishes-wrap" hidden>' +
-              '<div class="checkout-radio-group">' +
-                '<label class="checkout-radio-card active">' +
-                  '<input type="radio" name="invoiceType" value="firma" checked>' +
-                  '<span class="checkout-radio-label">Na firmę</span>' +
-                '</label>' +
-                '<label class="checkout-radio-card">' +
-                  '<input type="radio" name="invoiceType" value="osoba">' +
-                  '<span class="checkout-radio-label">Na osobę prywatną</span>' +
-                '</label>' +
-              '</div>' +
-              '<div class="checkout-field" id="coInvNipField">' +
+              '<div class="checkout-field">' +
                 '<label for="coInvNip">NIP *</label>' +
                 '<input type="text" id="coInvNip" inputmode="numeric" placeholder="1234567890">' +
               '</div>' +
               '<div class="checkout-field">' +
-                '<label for="coInvName" id="coInvNameLabel">Nazwa firmy *</label>' +
+                '<label for="coInvName">Nazwa firmy *</label>' +
                 '<input type="text" id="coInvName" maxlength="300">' +
               '</div>' +
               '<div class="checkout-field">' +
@@ -490,14 +480,6 @@
 
     document.getElementById('coInvoiceCheck').addEventListener('change', function () {
       document.getElementById('coInvoiceWrap').hidden = !this.checked;
-    });
-
-    document.querySelectorAll('input[name="invoiceType"]').forEach(function (r) {
-      r.addEventListener('change', function () {
-        var isCompany = getInvoiceType() === 'firma';
-        document.getElementById('coInvNipField').hidden = !isCompany;
-        document.getElementById('coInvNameLabel').textContent = isCompany ? 'Nazwa firmy *' : 'Imię i nazwisko *';
-      });
     });
 
     document.getElementById('checkoutForm').addEventListener('submit', handleSubmit);
@@ -646,10 +628,6 @@
   }
 
   /* ---- Invoice ---- */
-  function getInvoiceType() {
-    return document.querySelector('input[name="invoiceType"]:checked').value;
-  }
-
   function isValidNip(nip) {
     if (!/^\d{10}$/.test(nip) || nip === '0000000000') return false;
     var weights = [6, 5, 7, 2, 3, 4, 5, 6, 7];
@@ -660,10 +638,8 @@
   /* null, gdy klient nie chce faktury */
   function getInvoiceData() {
     if (!document.getElementById('coInvoiceCheck').checked) return null;
-    var isCompany = getInvoiceType() === 'firma';
     return {
-      typ:    getInvoiceType(),
-      nip:    isCompany ? document.getElementById('coInvNip').value.replace(/^\s*PL/i, '').replace(/[\s-]/g, '') : '',
+      nip:    document.getElementById('coInvNip').value.replace(/^\s*PL/i, '').replace(/[\s-]/g, ''),
       nazwa:  document.getElementById('coInvName').value.trim(),
       ulica:  document.getElementById('coInvStreet').value.trim(),
       kod:    document.getElementById('coInvZip').value.trim(),
@@ -674,10 +650,9 @@
   function validateInvoice() {
     var inv = getInvoiceData();
     if (!inv) return true;
-    var isCompany = inv.typ === 'firma';
     var checks = [
-      { id: 'coInvNip',    ok: !isCompany || isValidNip(inv.nip), msg: 'Proszę wpisać poprawny NIP do faktury (10 cyfr).' },
-      { id: 'coInvName',   ok: inv.nazwa,  msg: 'Proszę wypełnić dane do faktury: ' + (isCompany ? 'nazwa firmy.' : 'imię i nazwisko.') },
+      { id: 'coInvNip',    ok: isValidNip(inv.nip), msg: 'Proszę wpisać poprawny NIP do faktury (10 cyfr).' },
+      { id: 'coInvName',   ok: inv.nazwa,  msg: 'Proszę wypełnić dane do faktury: nazwa firmy.' },
       { id: 'coInvStreet', ok: inv.ulica,  msg: 'Proszę wypełnić dane do faktury: ulica i numer.' },
       { id: 'coInvZip',    ok: /^\d{2}-\d{3}$/.test(inv.kod), msg: 'Proszę wpisać kod pocztowy do faktury w formacie 00-000.' },
       { id: 'coInvCity',   ok: inv.miasto, msg: 'Proszę wypełnić dane do faktury: miasto.' },

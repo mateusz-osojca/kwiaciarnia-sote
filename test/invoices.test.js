@@ -22,14 +22,14 @@ test('NIP: suma kontrolna', () => {
   assert.ok(!isValidNip('123'));
 });
 
-test('dane do faktury: firma, osoba prywatna i braki', () => {
+test('dane do faktury: poprawne i z brakami', () => {
   const address = { ulica: 'ul. Różana 5', kod: '70-001', miasto: 'Szczecin' };
   assert.strictEqual(parseInvoiceData(undefined), null);
-  assert.strictEqual(parseInvoiceData({ typ: 'firma', nip: 'PL 526-587-76-35', nazwa: 'X', ...address }).nip, '5265877635');
-  assert.strictEqual(parseInvoiceData({ typ: 'osoba', nip: 'zły', nazwa: 'Jan Nowak', ...address }).nip, '');
-  assert.throws(() => parseInvoiceData({ typ: 'firma', nip: '1', nazwa: 'X', ...address }), /NIP/);
-  assert.throws(() => parseInvoiceData({ typ: 'osoba', nazwa: '', ...address }), /Uzupełnij/);
-  assert.throws(() => parseInvoiceData({ typ: 'osoba', nazwa: 'X', ...address, kod: '70001' }), /00-000/);
+  assert.strictEqual(parseInvoiceData({ nip: 'PL 526-587-76-35', nazwa: 'X', ...address }).nip, '5265877635');
+  assert.throws(() => parseInvoiceData({ nazwa: 'Jan Nowak', ...address }), /NIP/);
+  assert.throws(() => parseInvoiceData({ nip: '1', nazwa: 'X', ...address }), /NIP/);
+  assert.throws(() => parseInvoiceData({ nip: '5265877635', nazwa: '', ...address }), /Uzupełnij/);
+  assert.throws(() => parseInvoiceData({ nip: '5265877635', nazwa: 'X', ...address, kod: '70001' }), /00-000/);
 });
 
 test('KSeF działa tylko z kompletem ustawień i pasującym trybem Stripe', () => {

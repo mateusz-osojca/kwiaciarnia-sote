@@ -45,7 +45,7 @@ exports.handler = async function (event) {
     orderData.faktura = m.faktura_tryb === 'ksef' ? 'tak, wystawi się sama w KSeF' : 'tak, DO WYSTAWIENIA RĘCZNIE';
     orderData.dane_do_faktury = [
       m.faktura_nazwa,
-      m.faktura_nip ? 'NIP ' + m.faktura_nip : 'osoba prywatna',
+      'NIP ' + m.faktura_nip,
       m.faktura_ulica,
       m.faktura_kod + ' ' + m.faktura_miasto,
     ].join(', ');

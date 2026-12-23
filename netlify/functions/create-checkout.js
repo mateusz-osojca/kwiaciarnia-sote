@@ -3,11 +3,11 @@ const { quoteDelivery, DeliveryError } = require('../lib/delivery');
 const { parseInvoiceData, InvoiceDataError } = require('../lib/invoice-data');
 const { getKsefConfig } = require('../lib/ksef-config');
 
-/* Dane do faktury w metadanych płatności; faktury dla firm wystawia potem funkcja ksef-invoices */
+/* Dane do faktury w metadanych płatności; faktury wystawia potem funkcja ksef-invoices */
 function invoiceMetadata(invoice) {
   if (!invoice) return {};
   return {
-    faktura_tryb:   invoice.typ === 'firma' && getKsefConfig() ? 'ksef' : 'recznie',
+    faktura_tryb:   getKsefConfig() ? 'ksef' : 'recznie',
     faktura_nip:    invoice.nip,
     faktura_nazwa:  invoice.nazwa,
     faktura_ulica:  invoice.ulica,

@@ -129,7 +129,7 @@ test('odbiór osobisty nie pyta Google i nie ma opłaty', async () => {
 });
 
 test('dane do faktury trafiają do płatności, a błędny NIP zatrzymuje zamówienie', async () => {
-  const faktura = { typ: 'firma', nip: '526-587-76-35', nazwa: 'Firma X', ulica: 'ul. A 1', kod: '70-001', miasto: 'Szczecin' };
+  const faktura = { nip: '526-587-76-35', nazwa: 'Firma X', ulica: 'ul. A 1', kod: '70-001', miasto: 'Szczecin' };
   stripeCalls = [];
   const ok = await checkout(order({ dostawa: 'Odbiór osobisty', faktura }));
   assert.strictEqual(ok.statusCode, 200);

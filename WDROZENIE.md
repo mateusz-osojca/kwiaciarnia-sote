@@ -57,12 +57,13 @@ w `checkout.js`, `sklep.html` i `regulamin.html` (§5).
 
 ## Faktury w KSeF
 
-Klient może w formularzu zaznaczyć „Chcę otrzymać fakturę”.
+Firma może w formularzu zaznaczyć „Chcę otrzymać fakturę na firmę” i podać NIP, nazwę oraz adres.
+Formularz nie przyjmuje danych do faktury dla osób prywatnych.
 
-- **Firma:** co 15 minut funkcja `ksef-invoices` wystawia faktury do opłaconych zamówień z koszyka i wysyła je do KSeF
+- **Po konfiguracji KSeF** co 15 minut funkcja `ksef-invoices` wystawia faktury do opłaconych zamówień z koszyka i wysyła je do KSeF
   przez bezpłatne API Ministerstwa Finansów. Numery mają postać `WWW/1/2027`, więc tej serii nie używaj nigdzie indziej.
   Po przyjęciu lub odrzuceniu faktury przychodzi osobny mail (każdy liczy się do limitu Formspree).
-- **Osoba prywatna** albo KSeF nieskonfigurowany: dane są w mailu z zamówieniem i fakturę wystawiasz ręcznie.
+- **Bez konfiguracji KSeF** dane firmy są w mailu z zamówieniem i fakturę wystawiasz ręcznie.
 - **Zwroty i korekty** wystawiasz ręcznie w Aplikacji Podatnika KSeF.
 - **Warsztaty z linkiem płatności Stripe** omijają koszyk, więc nie mają automatycznych faktur.
 
