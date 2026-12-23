@@ -13,8 +13,7 @@ const SELLER = {
   address1: 'ul. Ks. Bogusława 42/2a',
   address2: '70-440 Szczecin',
 };
-const FLOWERS_VAT = 8; // bukiety i kwiaty cięte
-const DELIVERY_VAT_RATES = ['23', '8'];
+const VAT_RATES = { flowers: 8, delivery: 8 }; // stawki w %, wzór faktury obsługuje też 23
 
 function getKsefConfig(env = process.env) {
   const name = env.KSEF_SRODOWISKO;
@@ -26,7 +25,7 @@ function getKsefConfig(env = process.env) {
     address1: 'ul. Zmyślona 1',
     address2: '00-001 Warszawa',
   };
-  if (!urls || !env.KSEF_TOKEN || !seller.nip || !DELIVERY_VAT_RATES.includes(env.KSEF_VAT_DOSTAWA)) {
+  if (!urls || !env.KSEF_TOKEN || !seller.nip) {
     return null;
   }
   /* Prawdziwe zamówienia tylko do prawdziwego KSeF, testowe płatności tylko do testowego */
@@ -40,7 +39,7 @@ function getKsefConfig(env = process.env) {
     apiUrl: urls.api,
     qrUrl: urls.qr,
     token: env.KSEF_TOKEN,
-    vatRates: { flowers: FLOWERS_VAT, delivery: Number(env.KSEF_VAT_DOSTAWA) },
+    vatRates: VAT_RATES,
     seller,
   };
 }

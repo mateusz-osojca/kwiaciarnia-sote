@@ -8,7 +8,7 @@ const { buildInvoiceXml } = require('../netlify/lib/ksef-xml');
 const { processInvoices } = require('../netlify/lib/invoicing');
 
 const env = {
-  KSEF_SRODOWISKO: 'prod', KSEF_TOKEN: 't', KSEF_VAT_DOSTAWA: '23', STRIPE_SECRET_KEY: 'sk_live_x',
+  KSEF_SRODOWISKO: 'prod', KSEF_TOKEN: 't', STRIPE_SECRET_KEY: 'sk_live_x',
 };
 const config = getKsefConfig(env);
 const now = new Date('2027-01-05T12:00:00Z');
@@ -101,7 +101,7 @@ function setup(orders, results) {
   const sent = [];
   const mails = [];
   const deps = {
-    store: new FakeStore(), config, now,
+    store: new FakeStore(), config: { ...config, vatRates: { flowers: 8, delivery: 23 } }, now,
     stripe: { checkout: { sessions: {
       list: () => (async function* () { yield* orders; })(),
       listLineItems: async () => ({ data: [{ description: 'Multibloom (S)', quantity: 1, amount_total: 12500, price: { unit_amount: 12500, product: { metadata: {} } } },

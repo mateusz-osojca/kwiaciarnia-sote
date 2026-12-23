@@ -64,7 +64,7 @@ Formularz nie przyjmuje danych do faktury dla osób prywatnych.
   przez bezpłatne API Ministerstwa Finansów. Numery mają postać `WWW/1/2027`, więc tej serii nie używaj nigdzie indziej.
   Po przyjęciu lub odrzuceniu faktury przychodzi osobny mail (każdy liczy się do limitu Formspree).
 - **Bez konfiguracji KSeF** dane firmy są w mailu z zamówieniem i fakturę wystawiasz ręcznie.
-- **VAT:** wszystko w koszyku oprócz dostawy jest fakturowane jako kwiaty, ze stawką 8%. Zanim dodasz w panelu coś innego
+- **VAT:** bukiety i dostawa mają 8% (`netlify/lib/ksef-config.js`), a wszystko w koszyku jest fakturowane jak bukiety. Zanim dodasz w panelu coś innego
   (warsztaty, wazony, rośliny doniczkowe), trzeba dodać dla tego osobną stawkę w kodzie.
 - **Zwroty i korekty** wystawiasz ręcznie w Aplikacji Podatnika KSeF.
 - **Warsztaty z linkiem płatności Stripe** omijają koszyk, więc nie mają automatycznych faktur.
@@ -76,7 +76,6 @@ Zmienne w **Netlify → Environment variables** (działają tylko w komplecie, p
 | `KSEF_SRODOWISKO`         | `prod`; `test` lub `demo` działa tylko z testowym kluczem Stripe                      |
 | `KSEF_TOKEN`              | token z uprawnieniem do wystawiania faktur; oznacz jako **Secret**                    |
 | `KSEF_NIP_TESTOWY`        | tylko dla `test`: zmyślony NIP sprzedawcy                                             |
-| `KSEF_VAT_DOSTAWA`        | stawka VAT na dostawę: `8` albo `23`; potwierdź ją z księgową                          |
 
 Nazwa, NIP i adres sprzedawcy na fakturze są w pliku `netlify/lib/ksef-config.js`. Token musi być utworzony dla tego samego NIP-u.
 
@@ -90,7 +89,7 @@ Próbę robi się na podglądzie pull requesta (Deploy Preview), więc prawdziwy
 1. **ap-demo.ksef.mf.gov.pl** → zaloguj się jak do prawdziwego KSeF, w kontekście NIP-u kwiaciarni → utwórz token z uprawnieniem
    do wystawiania faktur.
 2. Netlify → Environment variables → wpisz wartości **tylko dla kontekstu Deploy Previews**: `KSEF_SRODOWISKO` = `demo`,
-   `KSEF_TOKEN` = token z Demo, `KSEF_VAT_DOSTAWA` i `STRIPE_SECRET_KEY` = testowy klucz `sk_test_...`.
+   `KSEF_TOKEN` = token z Demo i `STRIPE_SECRET_KEY` = testowy klucz `sk_test_...`.
    Wartości dla kontekstu Production zostaw bez zmian.
 3. Uruchom ponownie deploy podglądu, złóż na nim zamówienie z fakturą na zmyśloną firmę i zapłać kartą testową Stripe
    `4242 4242 4242 4242`.
