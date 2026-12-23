@@ -112,6 +112,15 @@ test('wystarczy zgodna miejscowość albo zgodny kod pocztowy', async () => {
   assert.strictEqual(await codeFor({ zip: '72-006', city: 'Szczecin' }), undefined);
 });
 
+test('chwilowy błąd Google jest ponawiany raz', async () => {
+  google(2000);
+  const ok = global.fetch;
+  let calls = 0;
+  global.fetch = async (url) => (++calls === 1 ? new Response('{}', { status: 503 }) : ok(url));
+  assert.strictEqual(await codeFor(), undefined);
+  assert.strictEqual(calls, 3);
+});
+
 test('odbiór osobisty nie pyta Google i nie ma opłaty', async () => {
   global.fetch = () => { throw new Error('nie powinno być zapytania'); };
   const r = await checkout(order({ dostawa: 'Odbiór osobisty', adres_dostawy: null, koszyk: 'x' }));

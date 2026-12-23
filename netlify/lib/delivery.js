@@ -20,7 +20,7 @@ const PRECISE_TYPES = ['street_address', 'premise', 'subpremise', 'establishment
 
 const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 const GEOCODE_URL = 'https://maps.googleapis.com/maps/api/geocode/json';
-const TIMEOUT_MS = 4000; // dwa zapytania muszą się zmieścić w limicie 10 s funkcji Netlify
+const TIMEOUT_MS = 2300; // dwa zapytania po dwie próby muszą się zmieścić w limicie 10 s funkcji Netlify
 
 class DeliveryError extends Error {
   constructor(code, statusCode, message) {
@@ -66,17 +66,26 @@ function addressNotFound() {
     'Nie znaleźliśmy tego adresu. Sprawdź ulicę, numer domu, kod i miasto lub zadzwoń: ' + SHOP_PHONE + '.');
 }
 
+/* Ponawia raz przy błędzie sieci lub awarii Google; błędy 4xx (np. zły klucz) od razu przerywają */
 async function callGoogle(name, url, options) {
-  try {
-    const response = await fetch(url, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const json = await response.json();
-    if (!response.ok) {
-      throw new Error('HTTP ' + response.status + ' ' + ((json.error && json.error.message) || ''));
+  for (let attempt = 1; ; attempt++) {
+    let retry = true;
+    try {
+      const response = await fetch(url, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) });
+      retry = response.status >= 500;
+      const json = await response.json();
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status + ' ' + ((json.error && json.error.message) || ''));
+      }
+      if (json.status === 'UNKNOWN_ERROR') { // Geocoding API zgłasza tak chwilową awarię
+        retry = true;
+        throw new Error('UNKNOWN_ERROR');
+      }
+      return json;
+    } catch (err) {
+      console.error('Delivery: ' + name + ' error (attempt ' + attempt + '):', err.message);
+      if (!retry || attempt === 2) throw unavailable();
     }
-    return json;
-  } catch (err) {
-    console.error('Delivery: ' + name + ' error:', err.message);
-    throw unavailable();
   }
 }
 
