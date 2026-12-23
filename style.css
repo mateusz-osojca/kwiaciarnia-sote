@@ -1644,6 +1644,15 @@ footer {
   font-size: 0.83rem;
   color: var(--text-mid);
 }
+.delivery-status {
+  font-size: 0.85rem;
+  color: var(--text-mid);
+  margin-top: 0.25rem;
+}
+.delivery-status.error {
+  color: #b3261e;
+  font-weight: 600;
+}
 .delivery-fee-tag {
   font-size: 0.72rem;
   background: var(--green-light);

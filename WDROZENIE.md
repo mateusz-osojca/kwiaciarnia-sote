@@ -29,13 +29,29 @@ Zamówienie online (karta / Przelewy24):
 
 ## Zmienne środowiskowe (podsumowanie)
 
-Wszystkie trzy zmienne ustawia się w **Netlify → Site configuration → Environment variables**.
+Wszystkie cztery zmienne ustawia się w **Netlify → Site configuration → Environment variables**.
 
 | Zmienna                 | Skąd ją wziąć                                      |
 |-------------------------|----------------------------------------------------|
 | `STRIPE_SECRET_KEY`     | Stripe Dashboard → Developers → API keys           |
 | `STRIPE_WEBHOOK_SECRET` | Stripe Dashboard → Developers → Webhooks → endpoint |
 | `FORMSPREE_FORM_ID`     | Formspree Dashboard → nazwa formularza → Settings  |
+| `GOOGLE_MAPS_API_KEY`   | Google Cloud Console → APIs & Services → Credentials (patrz niżej) |
+
+### Koszt dostawy – klucz Google Maps
+
+Koszt dostawy zależy od długości trasy samochodem z kwiaciarni i liczą go Google Geocoding API (sprawdza adres) i Google Routes API (trasa).
+**Bez tego klucza sklep nie przyjmie zamówień z dostawą** (odbiór osobisty działa).
+
+1. **console.cloud.google.com** → utwórz projekt i podłącz konto rozliczeniowe (wymaga karty)
+2. **APIs & Services → Library** → włącz **Routes API** i **Geocoding API**
+3. **Credentials → Create credentials → API key**; w ograniczeniach klucza (API restrictions) zaznacz tylko **Routes API** i **Geocoding API**.
+   Nie ustawiaj ograniczenia do stron WWW, bo klucza używa serwer.
+4. **Quotas** obu usług → ustaw dzienny limit zapytań na 300, żeby zmieścić się w darmowych 10 000 miesięcznie dla każdej
+5. Netlify → Environment variables → dodaj `GOOGLE_MAPS_API_KEY` → **Trigger deploy**
+
+Progi cenowe i adres kwiaciarni są w pliku `netlify/lib/delivery.js`. Po zmianie progów popraw też teksty
+w `checkout.js`, `sklep.html` i `regulamin.html` (§5).
 
 ---
 
@@ -108,13 +124,14 @@ Opcjonalnie – zmiana adresu na czytelny:
 ### Krok 6 – Zmienne środowiskowe w Netlify
 
 1. W Netlify Dashboard → **Site configuration → Environment variables → Add variable**
-2. Dodaj wszystkie trzy zmienne:
+2. Dodaj wszystkie cztery zmienne:
 
 | Klucz                   | Wartość                              |
 |-------------------------|--------------------------------------|
 | `STRIPE_SECRET_KEY`     | `sk_live_...` (z Kroku 3)            |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` (z Kroku 5)              |
 | `FORMSPREE_FORM_ID`     | `xpwzkgdo` (z Kroku 2, tylko samo ID) |
+| `GOOGLE_MAPS_API_KEY`   | klucz Google Maps (instrukcja wyżej) |
 
 ---
 
@@ -172,7 +189,7 @@ Co się zmienia: klucze API i webhook.
 Co się zmienia: adres URL strony, który jest wpisany w Stripe webhook.
 
 1. Wdróż stronę na nowe konto Netlify (przeciągnij folder ponownie)
-2. Dodaj wszystkie trzy zmienne środowiskowe (Krok 6)
+2. Dodaj wszystkie cztery zmienne środowiskowe (Krok 6)
 3. **Zaktualizuj webhook w Stripe:**
    - Stripe → Developers → Webhooks → usuń stary endpoint
    - Dodaj nowy endpoint z nowym adresem Netlify (Krok 5)

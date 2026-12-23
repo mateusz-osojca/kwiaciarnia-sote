@@ -1,6 +1,9 @@
 {
   "name": "kwiaciarnia-sote",
   "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
   "dependencies": {
     "stripe": "^16.0.0"
   }
