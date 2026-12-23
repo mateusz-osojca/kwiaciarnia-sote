@@ -40,14 +40,14 @@ Wszystkie cztery zmienne ustawia się w **Netlify → Site configuration → Env
 
 ### Koszt dostawy – klucz Google Maps
 
-Koszt dostawy zależy od długości trasy samochodem z kwiaciarni i liczy go Google Routes API.
+Koszt dostawy zależy od długości trasy samochodem z kwiaciarni i liczą go Google Geocoding API (sprawdza adres) i Google Routes API (trasa).
 **Bez tego klucza sklep nie przyjmie zamówień z dostawą** (odbiór osobisty działa).
 
 1. **console.cloud.google.com** → utwórz projekt i podłącz konto rozliczeniowe (wymaga karty)
-2. **APIs & Services → Library** → włącz **Routes API**
-3. **Credentials → Create credentials → API key**; w ograniczeniach klucza (API restrictions) zaznacz tylko **Routes API**.
+2. **APIs & Services → Library** → włącz **Routes API** i **Geocoding API**
+3. **Credentials → Create credentials → API key**; w ograniczeniach klucza (API restrictions) zaznacz tylko **Routes API** i **Geocoding API**.
    Nie ustawiaj ograniczenia do stron WWW, bo klucza używa serwer.
-4. **Routes API → Quotas** → ustaw dzienny limit zapytań na 300, żeby zmieścić się w darmowych 10 000 miesięcznie
+4. **Quotas** obu usług → ustaw dzienny limit zapytań na 300, żeby zmieścić się w darmowych 10 000 miesięcznie dla każdej
 5. Netlify → Environment variables → dodaj `GOOGLE_MAPS_API_KEY` → **Trigger deploy**
 
 Progi cenowe i adres kwiaciarni są w pliku `netlify/lib/delivery.js`. Po zmianie progów popraw też teksty

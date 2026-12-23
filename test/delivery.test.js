@@ -26,12 +26,25 @@ const order = (extra) => post({
   ...extra,
 });
 
-function google(meters, type = ['street_address'], status = 200) {
-  global.fetch = async () => new Response(JSON.stringify({
+function google(meters, found = {}, status = 200) {
+  global.fetch = async (url) => new Response(JSON.stringify(url.includes('/geocode/') ? {
+    status: 'OK',
+    results: [{
+      place_id: 'x',
+      types: found.types || ['street_address'],
+      partial_match: found.partial,
+      address_components: [
+        { types: ['locality', 'political'], long_name: found.city || 'Szczecin' },
+        { types: ['postal_code'], long_name: found.zip || '70-001' },
+      ],
+    }],
+  } : {
     routes: meters === null ? [] : [{ distanceMeters: meters }],
-    geocodingResults: { origin: { placeId: 'shop' }, destination: { placeId: 'x', type } },
+    geocodingResults: { origin: { placeId: 'shop' } },
   }), { status });
 }
+
+const codeFor = async (extra) => JSON.parse((await quote(post({ ...address, ...extra }))).body).code;
 
 test.beforeEach(() => {
   stripeCalls = [];
@@ -72,16 +85,31 @@ test('powyżej 15 km zamówienie jest odrzucane bez płatności', async () => {
 });
 
 test('niedokładny adres, awaria Google i brak klucza nie przepuszczają zamówienia', async () => {
-  google(2000, ['route']);
+  google(2000, { types: ['route'] });
   assert.strictEqual(JSON.parse((await checkout(order())).body).code, 'address_not_found');
   google(null);
   assert.strictEqual(JSON.parse((await checkout(order())).body).code, 'address_not_found');
-  google(2000, ['premise'], 500);
+  google(2000, {}, 500);
   assert.strictEqual((await checkout(order())).statusCode, 503);
   delete process.env.GOOGLE_MAPS_API_KEY;
   assert.strictEqual((await checkout(order())).statusCode, 503);
   assert.strictEqual((await checkout(order({ adres_dostawy: { ...address, zip: '7' } }))).statusCode, 400);
   assert.strictEqual(stripeCalls.length, 0);
+});
+
+test('adres dopasowany przez Google do innego miejsca jest odrzucany', async () => {
+  google(1606, { city: 'Szczecin', zip: '71-404' });
+  assert.strictEqual(await codeFor({ zip: '72-100', city: 'Goleniów' }), 'address_not_found');
+  assert.strictEqual(await codeFor({ zip: '78-400', city: 'Szczecinek' }), 'address_not_found');
+  google(2552, { partial: true });
+  assert.strictEqual(await codeFor(), 'address_not_found');
+});
+
+test('wystarczy zgodna miejscowość albo zgodny kod pocztowy', async () => {
+  google(5000, { city: 'Szczecin', zip: '70-786' });
+  assert.strictEqual(await codeFor({ zip: '70-784', city: 'szczecin-Dąbie' }), undefined);
+  google(5000, { city: 'Mierzyn', zip: '72-006' });
+  assert.strictEqual(await codeFor({ zip: '72-006', city: 'Szczecin' }), undefined);
 });
 
 test('odbiór osobisty nie pyta Google i nie ma opłaty', async () => {
