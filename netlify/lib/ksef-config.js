@@ -9,7 +9,7 @@ const ENVIRONMENTS = {
 };
 const SELLER = {
   nip: '9552221519',
-  name: 'Kwiaciarnia Sote Ada Kepa',
+  name: 'Kwiaciarnia Sote Ada Kępa',
   address1: 'ul. Ks. Bogusława 42/2a',
   address2: '70-440 Szczecin',
 };
