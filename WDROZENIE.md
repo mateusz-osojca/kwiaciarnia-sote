@@ -75,13 +75,28 @@ Zmienne w **Netlify → Environment variables** (działają tylko w komplecie, p
 |---------------------------|--------------------------------------------------------------------------------------|
 | `KSEF_SRODOWISKO`         | `prod`; `test` lub `demo` działa tylko z testowym kluczem Stripe                      |
 | `KSEF_TOKEN`              | token z uprawnieniem do wystawiania faktur; oznacz jako **Secret**                    |
-| `KSEF_NIP_TESTOWY`        | tylko dla `test` i `demo`: zmyślony NIP sprzedawcy                                    |
+| `KSEF_NIP_TESTOWY`        | tylko dla `test`: zmyślony NIP sprzedawcy                                             |
 | `KSEF_VAT_DOSTAWA`        | stawka VAT na dostawę: `8` albo `23`; potwierdź ją z księgową                          |
 
 Nazwa, NIP i adres sprzedawcy na fakturze są w pliku `netlify/lib/ksef-config.js`. Token musi być utworzony dla tego samego NIP-u.
 
 Token tworzysz po zalogowaniu do KSeF (Moduł Certyfikatów i Uprawnień). Ma datę ważności, więc zapisz sobie
 przypomnienie o wymianie. Gdy wygaśnie, po prawie dobie przyjdzie mail, że faktura czeka na wysłanie.
+
+### Próba w KSeF Demo (bez skutków prawnych)
+
+Próbę robi się na podglądzie pull requesta (Deploy Preview), więc prawdziwy sklep działa cały czas normalnie.
+
+1. **ap-demo.ksef.mf.gov.pl** → zaloguj się jak do prawdziwego KSeF, w kontekście NIP-u kwiaciarni → utwórz token z uprawnieniem
+   do wystawiania faktur.
+2. Netlify → Environment variables → wpisz wartości **tylko dla kontekstu Deploy Previews**: `KSEF_SRODOWISKO` = `demo`,
+   `KSEF_TOKEN` = token z Demo, `KSEF_VAT_DOSTAWA` i `STRIPE_SECRET_KEY` = testowy klucz `sk_test_...`.
+   Wartości dla kontekstu Production zostaw bez zmian.
+3. Uruchom ponownie deploy podglądu, złóż na nim zamówienie z fakturą na zmyśloną firmę i zapłać kartą testową Stripe
+   `4242 4242 4242 4242`.
+4. Harmonogram nie działa na podglądach: Netlify → podgląd → Functions → `ksef-invoices` → **Run now**.
+5. Faktura pojawi się w Aplikacji Podatnika Demo. Ma prawdziwy NIP kwiaciarni, ale zmyśloną nazwę i adres, bo w Demo
+   Ministerstwo każe używać fikcyjnych danych.
 
 ---
 

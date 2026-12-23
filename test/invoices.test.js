@@ -39,6 +39,9 @@ test('KSeF działa tylko z kompletem ustawień i pasującym trybem Stripe', () =
   const testEnv = { ...env, KSEF_SRODOWISKO: 'test', STRIPE_SECRET_KEY: 'sk_test_x' };
   assert.strictEqual(getKsefConfig(testEnv), null);
   assert.strictEqual(getKsefConfig({ ...testEnv, KSEF_NIP_TESTOWY: '5265877635' }).seller.nip, '5265877635');
+  const demo = getKsefConfig({ ...testEnv, KSEF_SRODOWISKO: 'demo' });
+  assert.strictEqual(demo.seller.nip, config.seller.nip);
+  assert.notStrictEqual(demo.seller.name, config.seller.name);
 });
 
 const invoice = {

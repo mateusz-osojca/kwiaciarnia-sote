@@ -19,9 +19,13 @@ const DELIVERY_VAT_RATES = ['23', '8'];
 function getKsefConfig(env = process.env) {
   const name = env.KSEF_SRODOWISKO;
   const urls = Object.hasOwn(ENVIRONMENTS, name || '') ? ENVIRONMENTS[name] : null;
-  /* W testowym KSeF nie wolno używać prawdziwych danych, więc sprzedawca jest tam zmyślony */
-  const seller = name === 'prod' ? SELLER
-    : { nip: env.KSEF_NIP_TESTOWY, name: 'Testowa Kwiaciarnia', address1: 'ul. Zmyślona 1', address2: '00-001 Warszawa' };
+  /* Poza produkcją Ministerstwo każe wpisywać zmyślone dane. Wyjątkiem jest NIP w demo, bo loguje się tam prawdziwa firma. */
+  const seller = name === 'prod' ? SELLER : {
+    nip: name === 'demo' ? SELLER.nip : env.KSEF_NIP_TESTOWY,
+    name: 'Testowa Kwiaciarnia',
+    address1: 'ul. Zmyślona 1',
+    address2: '00-001 Warszawa',
+  };
   if (!urls || !env.KSEF_TOKEN || !seller.nip || !DELIVERY_VAT_RATES.includes(env.KSEF_VAT_DOSTAWA)) {
     return null;
   }
