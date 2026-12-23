@@ -1,0 +1,40 @@
+/*
+ * Ustawienia faktur w KSeF ze zmiennych środowiskowych Netlify (opis w WDROZENIE.md).
+ * Dopóki brakuje którejkolwiek, strona nie wystawia faktur, a dane klienta trafiają tylko do maila z zamówieniem.
+ */
+const ENVIRONMENTS = {
+  test: { api: 'https://api-test.ksef.mf.gov.pl/v2', qr: 'https://qr-test.ksef.mf.gov.pl' },
+  demo: { api: 'https://api-demo.ksef.mf.gov.pl/v2', qr: 'https://qr-demo.ksef.mf.gov.pl' },
+  prod: { api: 'https://api.ksef.mf.gov.pl/v2', qr: 'https://qr.ksef.mf.gov.pl' },
+};
+const VAT_RATES = ['23', '8', '5', 'zw'];
+
+function getKsefConfig(env = process.env) {
+  const name = env.KSEF_SRODOWISKO;
+  const urls = Object.hasOwn(ENVIRONMENTS, name || '') ? ENVIRONMENTS[name] : null;
+  if (!urls || !env.KSEF_TOKEN || !env.KSEF_NIP || !env.KSEF_SPRZEDAWCA || !VAT_RATES.includes(env.KSEF_STAWKA_VAT)) {
+    return null;
+  }
+  /* Prawdziwe zamówienia tylko do prawdziwego KSeF, testowe płatności tylko do testowego */
+  const isLive = /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || '');
+  if (isLive !== (name === 'prod')) {
+    console.error('KSeF: KSEF_SRODOWISKO=' + name + ' nie pasuje do trybu klucza Stripe, faktury są wyłączone');
+    return null;
+  }
+  return {
+    environment: name,
+    apiUrl: urls.api,
+    qrUrl: urls.qr,
+    token: env.KSEF_TOKEN,
+    vatRate: env.KSEF_STAWKA_VAT,
+    exemptionBasis: env.KSEF_PODSTAWA_ZWOLNIENIA || 'art. 113 ust. 1 ustawy o VAT',
+    seller: {
+      nip: env.KSEF_NIP,
+      name: env.KSEF_SPRZEDAWCA,
+      address1: 'ul. Ks. Bogusława 42/2a',
+      address2: '70-440 Szczecin',
+    },
+  };
+}
+
+module.exports = { getKsefConfig };

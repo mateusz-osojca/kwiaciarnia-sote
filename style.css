@@ -1345,6 +1345,10 @@ footer {
   margin-bottom: 0.75rem;
 }
 
+.checkout-field[hidden] {
+  display: none;
+}
+
 .checkout-field:last-child {
   margin-bottom: 0;
 }

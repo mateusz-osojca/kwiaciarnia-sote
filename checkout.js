@@ -387,6 +387,47 @@
             '</div>' +
           '</div>' +
 
+          /* 8. Faktura */
+          '<div class="checkout-section">' +
+            '<p class="checkout-section-heading">Faktura</p>' +
+            '<label class="checkout-checkbox-row">' +
+              '<input type="checkbox" id="coInvoiceCheck">' +
+              '<span>Chcę otrzymać fakturę</span>' +
+            '</label>' +
+            '<div id="coInvoiceWrap" class="checkout-wishes-wrap" hidden>' +
+              '<div class="checkout-radio-group">' +
+                '<label class="checkout-radio-card active">' +
+                  '<input type="radio" name="invoiceType" value="firma" checked>' +
+                  '<span class="checkout-radio-label">Na firmę</span>' +
+                '</label>' +
+                '<label class="checkout-radio-card">' +
+                  '<input type="radio" name="invoiceType" value="osoba">' +
+                  '<span class="checkout-radio-label">Na osobę prywatną</span>' +
+                '</label>' +
+              '</div>' +
+              '<div class="checkout-field" id="coInvNipField">' +
+                '<label for="coInvNip">NIP *</label>' +
+                '<input type="text" id="coInvNip" inputmode="numeric" placeholder="1234567890">' +
+              '</div>' +
+              '<div class="checkout-field">' +
+                '<label for="coInvName" id="coInvNameLabel">Nazwa firmy *</label>' +
+                '<input type="text" id="coInvName" maxlength="300">' +
+              '</div>' +
+              '<div class="checkout-field">' +
+                '<label for="coInvStreet">Ulica i numer *</label>' +
+                '<input type="text" id="coInvStreet" maxlength="200" placeholder="ul. Różana 5">' +
+              '</div>' +
+              '<div class="checkout-field">' +
+                '<label for="coInvZip">Kod pocztowy *</label>' +
+                '<input type="text" id="coInvZip" placeholder="71-000">' +
+              '</div>' +
+              '<div class="checkout-field">' +
+                '<label for="coInvCity">Miasto *</label>' +
+                '<input type="text" id="coInvCity" maxlength="100">' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
           '<button type="submit" class="btn btn-primary checkout-submit" id="coSubmitBtn">' +
             'Zamów i zapłać online' +
           '</button>' +
@@ -445,6 +486,18 @@
 
     document.getElementById('coWishesCheck').addEventListener('change', function () {
       document.getElementById('coWishesWrap').hidden = !this.checked;
+    });
+
+    document.getElementById('coInvoiceCheck').addEventListener('change', function () {
+      document.getElementById('coInvoiceWrap').hidden = !this.checked;
+    });
+
+    document.querySelectorAll('input[name="invoiceType"]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        var isCompany = getInvoiceType() === 'firma';
+        document.getElementById('coInvNipField').hidden = !isCompany;
+        document.getElementById('coInvNameLabel').textContent = isCompany ? 'Nazwa firmy *' : 'Imię i nazwisko *';
+      });
     });
 
     document.getElementById('checkoutForm').addEventListener('submit', handleSubmit);
@@ -592,6 +645,53 @@
     return 'online';
   }
 
+  /* ---- Invoice ---- */
+  function getInvoiceType() {
+    return document.querySelector('input[name="invoiceType"]:checked').value;
+  }
+
+  function isValidNip(nip) {
+    if (!/^\d{10}$/.test(nip) || nip === '0000000000') return false;
+    var weights = [6, 5, 7, 2, 3, 4, 5, 6, 7];
+    var sum = weights.reduce(function (s, w, i) { return s + w * Number(nip[i]); }, 0);
+    return sum % 11 === Number(nip[9]);
+  }
+
+  /* null, gdy klient nie chce faktury */
+  function getInvoiceData() {
+    if (!document.getElementById('coInvoiceCheck').checked) return null;
+    var isCompany = getInvoiceType() === 'firma';
+    return {
+      typ:    getInvoiceType(),
+      nip:    isCompany ? document.getElementById('coInvNip').value.replace(/^\s*PL/i, '').replace(/[\s-]/g, '') : '',
+      nazwa:  document.getElementById('coInvName').value.trim(),
+      ulica:  document.getElementById('coInvStreet').value.trim(),
+      kod:    document.getElementById('coInvZip').value.trim(),
+      miasto: document.getElementById('coInvCity').value.trim(),
+    };
+  }
+
+  function validateInvoice() {
+    var inv = getInvoiceData();
+    if (!inv) return true;
+    var isCompany = inv.typ === 'firma';
+    var checks = [
+      { id: 'coInvNip',    ok: !isCompany || isValidNip(inv.nip), msg: 'Proszę wpisać poprawny NIP do faktury (10 cyfr).' },
+      { id: 'coInvName',   ok: inv.nazwa,  msg: 'Proszę wypełnić dane do faktury: ' + (isCompany ? 'nazwa firmy.' : 'imię i nazwisko.') },
+      { id: 'coInvStreet', ok: inv.ulica,  msg: 'Proszę wypełnić dane do faktury: ulica i numer.' },
+      { id: 'coInvZip',    ok: /^\d{2}-\d{3}$/.test(inv.kod), msg: 'Proszę wpisać kod pocztowy do faktury w formacie 00-000.' },
+      { id: 'coInvCity',   ok: inv.miasto, msg: 'Proszę wypełnić dane do faktury: miasto.' },
+    ];
+    for (var i = 0; i < checks.length; i++) {
+      if (!checks[i].ok) {
+        alert(checks[i].msg);
+        document.getElementById(checks[i].id).focus();
+        return false;
+      }
+    }
+    return true;
+  }
+
   /* ---- Validation ---- */
   function validate() {
     if (getCart().length === 0) {
@@ -666,7 +766,7 @@
         return false;
       }
     }
-    return true;
+    return validateInvoice();
   }
 
   /* ---- Collect form data ---- */
@@ -705,6 +805,7 @@
       bilecik:              wishesChecked ? 'tak' : 'nie',
       zyczenia:             wishesChecked ? document.getElementById('coWishesText').value.trim() : '',
       uwagi:                document.getElementById('coNotes').value.trim(),
+      faktura:              getInvoiceData(),
     };
   }
 
