@@ -74,13 +74,14 @@ function paidAt(session) {
   return new Date(((charge && charge.created) || session.created) * 1000);
 }
 
-async function buildInvoice(stripe, session, number, now) {
-  const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 100 });
+async function buildInvoice(stripe, session, number, config, now) {
+  const items = await stripe.checkout.sessions.listLineItems(session.id, { limit: 100, expand: ['data.price.product'] });
   const lines = items.data.map((item) => ({
     name: item.description,
     quantity: item.quantity,
     unitGross: item.price.unit_amount,
     gross: item.amount_total,
+    vatRate: item.price.product.metadata.typ === 'dostawa' ? config.vatRates.delivery : config.vatRates.flowers,
   }));
   const total = lines.reduce((sum, line) => sum + line.gross, 0);
   if (items.has_more || total !== session.amount_total) {
@@ -125,7 +126,7 @@ async function processOrder(session, { stripe, store, ksef, config, notify, now 
 
   try {
     if (record.status === 'nowa') {
-      const invoice = await buildInvoice(stripe, session, record.number, now);
+      const invoice = await buildInvoice(stripe, session, record.number, config, now);
       record.xml = buildInvoiceXml(invoice, config);
       const [year, month, day] = warsawDate(now).split('-');
       record.verifyUrl = config.qrUrl + '/invoice/' + config.seller.nip + '/' + [day, month, year].join('-') + '/' +

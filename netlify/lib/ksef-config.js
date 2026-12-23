@@ -7,12 +7,13 @@ const ENVIRONMENTS = {
   demo: { api: 'https://api-demo.ksef.mf.gov.pl/v2', qr: 'https://qr-demo.ksef.mf.gov.pl' },
   prod: { api: 'https://api.ksef.mf.gov.pl/v2', qr: 'https://qr.ksef.mf.gov.pl' },
 };
-const VAT_RATES = ['23', '8', '5', 'zw'];
+const FLOWERS_VAT = 8; // bukiety i kwiaty cięte
+const DELIVERY_VAT_RATES = ['23', '8'];
 
 function getKsefConfig(env = process.env) {
   const name = env.KSEF_SRODOWISKO;
   const urls = Object.hasOwn(ENVIRONMENTS, name || '') ? ENVIRONMENTS[name] : null;
-  if (!urls || !env.KSEF_TOKEN || !env.KSEF_NIP || !env.KSEF_SPRZEDAWCA || !VAT_RATES.includes(env.KSEF_STAWKA_VAT)) {
+  if (!urls || !env.KSEF_TOKEN || !env.KSEF_NIP || !env.KSEF_SPRZEDAWCA || !DELIVERY_VAT_RATES.includes(env.KSEF_VAT_DOSTAWA)) {
     return null;
   }
   /* Prawdziwe zamówienia tylko do prawdziwego KSeF, testowe płatności tylko do testowego */
@@ -26,8 +27,7 @@ function getKsefConfig(env = process.env) {
     apiUrl: urls.api,
     qrUrl: urls.qr,
     token: env.KSEF_TOKEN,
-    vatRate: env.KSEF_STAWKA_VAT,
-    exemptionBasis: env.KSEF_PODSTAWA_ZWOLNIENIA || 'art. 113 ust. 1 ustawy o VAT',
+    vatRates: { flowers: FLOWERS_VAT, delivery: Number(env.KSEF_VAT_DOSTAWA) },
     seller: {
       nip: env.KSEF_NIP,
       name: env.KSEF_SPRZEDAWCA,

@@ -64,6 +64,8 @@ Formularz nie przyjmuje danych do faktury dla osób prywatnych.
   przez bezpłatne API Ministerstwa Finansów. Numery mają postać `WWW/1/2027`, więc tej serii nie używaj nigdzie indziej.
   Po przyjęciu lub odrzuceniu faktury przychodzi osobny mail (każdy liczy się do limitu Formspree).
 - **Bez konfiguracji KSeF** dane firmy są w mailu z zamówieniem i fakturę wystawiasz ręcznie.
+- **VAT:** wszystko w koszyku oprócz dostawy jest fakturowane jako kwiaty, ze stawką 8%. Zanim dodasz w panelu coś innego
+  (warsztaty, wazony, rośliny doniczkowe), trzeba dodać dla tego osobną stawkę w kodzie.
 - **Zwroty i korekty** wystawiasz ręcznie w Aplikacji Podatnika KSeF.
 - **Warsztaty z linkiem płatności Stripe** omijają koszyk, więc nie mają automatycznych faktur.
 
@@ -75,8 +77,7 @@ Zmienne w **Netlify → Environment variables** (działają tylko w komplecie, p
 | `KSEF_TOKEN`              | token z uprawnieniem do wystawiania faktur; oznacz jako **Secret**                    |
 | `KSEF_NIP`                | NIP kwiaciarni, same cyfry                                                           |
 | `KSEF_SPRZEDAWCA`         | pełna nazwa firmy z CEIDG (z imieniem i nazwiskiem właściciela) albo z KRS            |
-| `KSEF_STAWKA_VAT`         | `8`, `23`, `5` albo `zw`; jedna stawka na bukiety i dostawę, potwierdź ją z księgową   |
-| `KSEF_PODSTAWA_ZWOLNIENIA`| tylko przy `zw`; domyślnie `art. 113 ust. 1 ustawy o VAT`                              |
+| `KSEF_VAT_DOSTAWA`        | stawka VAT na dostawę: `8` albo `23`; potwierdź ją z księgową                          |
 
 Token tworzysz po zalogowaniu do KSeF (Moduł Certyfikatów i Uprawnień). Ma datę ważności, więc zapisz sobie
 przypomnienie o wymianie. Gdy wygaśnie, po prawie dobie przyjdzie mail, że faktura czeka na wysłanie.

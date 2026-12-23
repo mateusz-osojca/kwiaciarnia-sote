@@ -71,7 +71,7 @@ exports.handler = async function (event) {
       line_items.push({
         price_data: {
           currency: 'pln',
-          product_data: { name: 'Dostawa (' + quote.distance + ')' },
+          product_data: { name: 'Dostawa (' + quote.distance + ')', metadata: { typ: 'dostawa' } },
           unit_amount: quote.fee * 100,
         },
         quantity: 1,

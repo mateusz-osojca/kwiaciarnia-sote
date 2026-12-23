@@ -9,7 +9,7 @@ const { processInvoices } = require('../netlify/lib/invoicing');
 
 const env = {
   KSEF_SRODOWISKO: 'prod', KSEF_TOKEN: 't', KSEF_NIP: '5265877635', KSEF_SPRZEDAWCA: 'Jan Testowy Kwiaty',
-  KSEF_STAWKA_VAT: '8', STRIPE_SECRET_KEY: 'sk_live_x',
+  KSEF_VAT_DOSTAWA: '23', STRIPE_SECRET_KEY: 'sk_live_x',
 };
 const config = getKsefConfig(env);
 const now = new Date('2027-01-05T12:00:00Z');
@@ -43,8 +43,8 @@ const invoice = {
   number: 'WWW/1/2027', issuedAt: now, paidAt: now,
   buyer: { nip: '5265877635', nazwa: 'Róża & <Syn>', ulica: 'ul. Różana 5', kod: '70-001', miasto: 'Szczecin' },
   lines: [
-    { name: 'Multibloom (S)', quantity: 2, unitGross: 15000, gross: 30000 },
-    { name: 'Dostawa (2,1 km)', quantity: 1, unitGross: 2500, gross: 2500 },
+    { name: 'Multibloom (S)', quantity: 2, unitGross: 15000, gross: 30000, vatRate: 8 },
+    { name: 'Dostawa (2,1 km)', quantity: 1, unitGross: 2500, gross: 2500, vatRate: 8 },
   ],
 };
 
@@ -57,12 +57,13 @@ test('XML: VAT od sumy brutto, dane nabywcy bez łamania XML', () => {
   assert.ok(!xml.includes('<P_6>'));
 });
 
-test('XML: zwolnienie z VAT i zapłata poprzedniego dnia czasu polskiego', () => {
-  const xml = buildInvoiceXml({ ...invoice, issuedAt: new Date('2027-01-05T23:30:00Z'), paidAt: now }, { ...config, vatRate: 'zw' });
+test('XML: dostawa z inną stawką i zapłata poprzedniego dnia czasu polskiego', () => {
+  const lines = [invoice.lines[0], { ...invoice.lines[1], vatRate: 23 }];
+  const xml = buildInvoiceXml({ ...invoice, lines, issuedAt: new Date('2027-01-05T23:30:00Z'), paidAt: now }, config);
   assert.strictEqual(tag(xml, 'P_1'), '2027-01-06');
   assert.strictEqual(tag(xml, 'P_6'), '2027-01-05');
-  assert.strictEqual(tag(xml, 'P_13_7'), '325.00');
-  assert.strictEqual(tag(xml, 'P_19'), '1');
+  assert.deepStrictEqual(['P_13_1', 'P_14_1', 'P_13_2', 'P_14_2', 'P_15'].map((n) => tag(xml, n)),
+    ['20.33', '4.67', '277.78', '22.22', '325.00']);
 });
 
 /* ── Wystawianie ── */
@@ -98,7 +99,8 @@ function setup(orders, results) {
     store: new FakeStore(), config, now,
     stripe: { checkout: { sessions: {
       list: () => (async function* () { yield* orders; })(),
-      listLineItems: async () => ({ data: [{ description: 'Multibloom (S)', quantity: 1, amount_total: 15000, price: { unit_amount: 15000 } }] }),
+      listLineItems: async () => ({ data: [{ description: 'Multibloom (S)', quantity: 1, amount_total: 12500, price: { unit_amount: 12500, product: { metadata: {} } } },
+        { description: 'Dostawa (2,1 km)', quantity: 1, amount_total: 2500, price: { unit_amount: 2500, product: { metadata: { typ: 'dostawa' } } } }] }),
     } } },
     ksef: {
       accessToken: 'x',
@@ -116,7 +118,7 @@ function setup(orders, results) {
 const ok = { status: { code: 200 }, ksefNumber: 'KSEF-1' };
 
 test('każde zamówienie dostaje jedną fakturę z kolejnym numerem', async () => {
-  const { deps, sent, mails } = setup([
+  const { deps, sent, mails, record } = setup([
     order('cs_1'), order('cs_2'),
     order('cs_reczna', { metadata: { faktura_tryb: 'recznie' } }),
     order('cs_nieoplacona', { payment_status: 'unpaid' }),
@@ -125,6 +127,7 @@ test('każde zamówienie dostaje jedną fakturę z kolejnym numerem', async () =
   await processInvoices(deps);
   await processInvoices(deps);
   assert.deepStrictEqual(sent, ['WWW/1/2027', 'WWW/2/2027']);
+  assert.deepStrictEqual((await record(1)).xml.match(/<P_12>\d+/g), ['<P_12>8', '<P_12>23']);
   assert.deepStrictEqual(mails, [['cs_1', 'przyjeta', 'KSEF-1'], ['cs_2', 'przyjeta', 'KSEF-1']]);
 });
 

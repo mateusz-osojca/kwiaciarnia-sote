@@ -1,6 +1,6 @@
-/* Buduje fakturę w obowiązującym wzorze FA(3). Ceny w sklepie są brutto, więc VAT liczony jest od sumy brutto. */
+/* Buduje fakturę w obowiązującym wzorze FA(3). Ceny w sklepie są brutto, więc VAT liczony jest od sumy brutto każdej stawki. */
 const NAMESPACE = 'http://crd.gov.pl/wzor/2025/06/25/13775/';
-const RATE_FIELDS = { 23: 1, 8: 2, 5: 3 };
+const RATE_FIELDS = [[23, 1], [8, 2]]; // stawka i numer pól P_13_x / P_14_x, w kolejności ze wzoru
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
@@ -14,33 +14,31 @@ function warsawDate(date) {
 
 /*
  * invoice: { number, issuedAt, paidAt, buyer: { nip, nazwa, ulica, kod, miasto },
- *            lines: [{ name, quantity, unitGross, gross }] } – kwoty w groszach
+ *            lines: [{ name, quantity, unitGross, gross, vatRate }] } – kwoty w groszach
  */
 function buildInvoiceXml(invoice, config) {
-  const { seller, vatRate } = config;
+  const { seller } = config;
   const { buyer, lines } = invoice;
-  const isExempt = vatRate === 'zw';
   const issueDate = warsawDate(invoice.issuedAt);
   const paymentDate = warsawDate(invoice.paidAt);
   const gross = lines.reduce((sum, line) => sum + line.gross, 0);
 
-  let totals;
-  if (isExempt) {
-    totals = el('P_13_7', money(gross));
-  } else {
-    const rate = Number(vatRate);
-    const vat = Math.round(gross * rate / (100 + rate));
-    totals = el('P_13_' + RATE_FIELDS[rate], money(gross - vat)) + el('P_14_' + RATE_FIELDS[rate], money(vat));
-  }
+  const totals = RATE_FIELDS.map(([rate, field]) => {
+    const rateLines = lines.filter((line) => line.vatRate === rate);
+    if (!rateLines.length) return '';
+    const rateGross = rateLines.reduce((sum, line) => sum + line.gross, 0);
+    const vat = Math.round(rateGross * rate / (100 + rate));
+    return el('P_13_' + field, money(rateGross - vat)) + el('P_14_' + field, money(vat));
+  }).join('');
 
   const rows = lines.map((line, i) => '<FaWiersz>' +
     el('NrWierszaFa', i + 1) +
     el('P_7', line.name) +
     el('P_8A', 'szt.') +
     el('P_8B', line.quantity) +
-    el(isExempt ? 'P_9A' : 'P_9B', money(line.unitGross)) +
-    el(isExempt ? 'P_11' : 'P_11A', money(line.gross)) +
-    el('P_12', vatRate) +
+    el('P_9B', money(line.unitGross)) +
+    el('P_11A', money(line.gross)) +
+    el('P_12', line.vatRate) +
     '</FaWiersz>').join('');
 
   return '<?xml version="1.0" encoding="UTF-8"?>' +
@@ -69,7 +67,7 @@ function buildInvoiceXml(invoice, config) {
       el('P_15', money(gross)) +
       '<Adnotacje>' +
         el('P_16', 2) + el('P_17', 2) + el('P_18', 2) + el('P_18A', 2) +
-        '<Zwolnienie>' + (isExempt ? el('P_19', 1) + el('P_19A', config.exemptionBasis) : el('P_19N', 1)) + '</Zwolnienie>' +
+        '<Zwolnienie>' + el('P_19N', 1) + '</Zwolnienie>' +
         '<NoweSrodkiTransportu>' + el('P_22N', 1) + '</NoweSrodkiTransportu>' +
         el('P_23', 2) +
         '<PMarzy>' + el('P_PMarzyN', 1) + '</PMarzy>' +
