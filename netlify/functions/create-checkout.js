@@ -1,8 +1,8 @@
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+const { quoteDelivery, DeliveryError } = require('../lib/delivery');
 
 /* ── Authoritative price table – never trust the browser ── */
 const SIZE_PRICES = { XS: 100, S: 150, M: 250, L: 350, XL: 450, XXL: 650 };
-const DELIVERY_FEE = 25;
 
 exports.handler = async function (event) {
   if (event.httpMethod !== 'POST') {
@@ -44,12 +44,19 @@ exports.handler = async function (event) {
     }
 
     const isDelivery = data.dostawa === 'Dostawa pod adres';
+    let koszyk = data.koszyk || '';
+    let adres = '';
     if (isDelivery) {
+      /* Opłata liczona od nowa na serwerze; adres poza zasięgiem odrzuca zamówienie */
+      const quote = await quoteDelivery(data.adres_dostawy);
+      adres = quote.address;
+      koszyk = koszyk.replace(/\nDostawa[^\n]*$/, '').substring(0, 450) +
+        '\nDostawa (' + quote.distance + ') = ' + quote.fee + ' zł';
       line_items.push({
         price_data: {
           currency: 'pln',
-          product_data: { name: 'Dostawa' },
-          unit_amount: DELIVERY_FEE * 100,
+          product_data: { name: 'Dostawa (' + quote.distance + ')' },
+          unit_amount: quote.fee * 100,
         },
         quantity: 1,
       });
@@ -62,7 +69,7 @@ exports.handler = async function (event) {
       mode: 'payment',
       customer_email: data.email_zamawiajacego,
       metadata: {
-        koszyk:          (data.koszyk || '').substring(0, 500),
+        koszyk:          koszyk.substring(0, 500),
         razem:           data.razem || '',
         zamawiajacy:     data.imie_zamawiajacego || '',
         tel_zamawiajacy: data.telefon_zamawiajacego || '',
@@ -70,7 +77,7 @@ exports.handler = async function (event) {
         tel_odbiorca:    data.telefon_odbiorcy || '',
         dostawa:         data.dostawa || '',
         data_godzina:    data.data ? data.data + ' / ' + data.godzina : '',
-        adres:           data.adres || '',
+        adres:           adres,
         bilecik:         data.bilecik || '',
         zyczenia:        (data.zyczenia || '').substring(0, 500),
         uwagi:           (data.uwagi || '').substring(0, 500),
@@ -85,6 +92,13 @@ exports.handler = async function (event) {
       body: JSON.stringify({ url: session.url }),
     };
   } catch (err) {
+    if (err instanceof DeliveryError) {
+      return {
+        statusCode: err.statusCode,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ error: err.message, code: err.code }),
+      };
+    }
     console.error('Stripe error:', err);
     return {
       statusCode: 500,

@@ -64,7 +64,77 @@
 
   function getDeliveryFee() {
     var el = document.querySelector('input[name="delivery"]:checked');
-    return (el && el.value === 'address') ? 25 : 0;
+    return (el && el.value === 'address' && deliveryQuote.fee) ? deliveryQuote.fee : 0;
+  }
+
+  /* ---- Delivery quote (fee depends on the distance from the shop) ---- */
+  var QUOTE_ERROR = 'Nie udało się teraz obliczyć kosztu dostawy. Spróbuj ponownie za chwilę lub zadzwoń: 724 459 778.';
+  var deliveryQuote = { key: '', fee: 0, distance: '', error: '', promise: null };
+
+  function getDeliveryAddress() {
+    return {
+      street: document.getElementById('coAddrStreet').value.trim(),
+      zip:    document.getElementById('coAddrZip').value.trim(),
+      city:   document.getElementById('coAddrCity').value.trim(),
+    };
+  }
+
+  function showDeliveryQuote() {
+    var status = document.getElementById('coDeliveryStatus');
+    var q = deliveryQuote;
+    status.classList.toggle('error', !!q.error);
+    if (q.error) status.textContent = q.error;
+    else if (q.fee) status.textContent = 'Odległość od kwiaciarni: ' + q.distance + '. Koszt dostawy: ' + q.fee + ' zł.';
+    else if (q.promise) status.textContent = 'Obliczamy koszt dostawy...';
+    else status.textContent = 'Koszt dostawy (25–45 zł) obliczymy po wpisaniu adresu. Dostarczamy do 15 km od kwiaciarni.';
+    renderCartItems();
+  }
+
+  /* Resolves with the quote for the address currently in the form */
+  function requestDeliveryQuote() {
+    var address = getDeliveryAddress();
+    var key = JSON.stringify(address);
+    if (deliveryQuote.key === key && deliveryQuote.promise) return deliveryQuote.promise;
+
+    var quote = { key: key, fee: 0, distance: '', error: '', promise: null };
+    deliveryQuote = quote;
+    quote.promise = fetch('/.netlify/functions/delivery-quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: key,
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (json) {
+        if (json.fee) {
+          quote.fee = json.fee;
+          quote.distance = json.distance;
+        } else {
+          quote.error = json.error || QUOTE_ERROR;
+          if (json.code === 'unavailable') quote.promise = null; // allow a retry
+        }
+      })
+      .catch(function () {
+        quote.error = QUOTE_ERROR;
+        quote.promise = null;
+      })
+      .then(function () {
+        if (deliveryQuote === quote) showDeliveryQuote();
+        return quote;
+      });
+    showDeliveryQuote();
+    return quote.promise;
+  }
+
+  /* Editing the address drops the old quote so its fee is never shown for a new address */
+  function onAddressInput() {
+    if (deliveryQuote.key === JSON.stringify(getDeliveryAddress())) return;
+    deliveryQuote = { key: '', fee: 0, distance: '', error: '', promise: null };
+    showDeliveryQuote();
+  }
+
+  function onAddressChange() {
+    var a = getDeliveryAddress();
+    if (a.street && a.city && /^\d{2}-\d{3}$/.test(a.zip)) requestDeliveryQuote();
   }
 
   function updateNavCart() {
@@ -256,7 +326,7 @@
               '</label>' +
               '<label class="checkout-radio-card">' +
                 '<input type="radio" name="delivery" value="address">' +
-                '<span class="checkout-radio-label">Dostawa pod adres <span class="delivery-fee-tag">+25 zł</span></span>' +
+                '<span class="checkout-radio-label">Dostawa pod adres <span class="delivery-fee-tag">od 25 zł</span></span>' +
               '</label>' +
             '</div>' +
             '<div id="deliveryPickupFields" class="delivery-pickup-fields">' +
@@ -290,6 +360,7 @@
                 '<label for="coAddrCity">Miasto *</label>' +
                 '<input type="text" id="coAddrCity" value="Szczecin">' +
               '</div>' +
+              '<p id="coDeliveryStatus" class="delivery-status" role="status">Koszt dostawy (25–45 zł) obliczymy po wpisaniu adresu. Dostarczamy do 15 km od kwiaciarni.</p>' +
             '</div>' +
           '</div>' +
 
@@ -365,6 +436,11 @@
 
     document.querySelectorAll('input[name="delivery"]').forEach(function (r) {
       r.addEventListener('change', onDeliveryChange);
+    });
+
+    ['coAddrStreet', 'coAddrZip', 'coAddrCity'].forEach(function (id) {
+      document.getElementById(id).addEventListener('input', onAddressInput);
+      document.getElementById(id).addEventListener('change', onAddressChange);
     });
 
     document.getElementById('coWishesCheck').addEventListener('change', function () {
@@ -579,6 +655,16 @@
         document.getElementById('coAddrZip').focus();
         return false;
       }
+      if (!/^\d{2}-\d{3}$/.test(document.getElementById('coAddrZip').value.trim())) {
+        alert('Proszę wpisać kod pocztowy w formacie 00-000.');
+        document.getElementById('coAddrZip').focus();
+        return false;
+      }
+      if (!document.getElementById('coAddrCity').value.trim()) {
+        alert('Proszę wpisać miasto.');
+        document.getElementById('coAddrCity').focus();
+        return false;
+      }
     }
     return true;
   }
@@ -614,6 +700,7 @@
       data:                 delivery === 'pickup' ? document.getElementById('coPickupDate').value : document.getElementById('coDeliveryDate').value,
       godzina:              delivery === 'pickup' ? document.getElementById('coPickupTime').value : document.getElementById('coDeliveryTime').value,
       adres:                adres,
+      adres_dostawy:        delivery === 'address' ? getDeliveryAddress() : null,
       platnosc:             getPaymentMethod() === 'cash' ? 'gotówka' : 'online (Przelewy24)',
       bilecik:              wishesChecked ? 'tak' : 'nie',
       zyczenia:             wishesChecked ? document.getElementById('coWishesText').value.trim() : '',
@@ -627,9 +714,26 @@
     if (!validate()) return;
     if (getPaymentMethod() === 'cash') {
       submitCash();
-    } else {
-      submitOnline();
+      return;
     }
+    if (document.querySelector('input[name="delivery"]:checked').value !== 'address') {
+      submitOnline();
+      return;
+    }
+
+    var btn = document.getElementById('coSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Obliczamy koszt dostawy...';
+    requestDeliveryQuote().then(function (quote) {
+      btn.disabled = false;
+      updateSubmitLabel();
+      if (quote !== deliveryQuote) return; // address edited in the meantime
+      if (quote.error) {
+        alert(quote.error);
+        return;
+      }
+      submitOnline();
+    });
   }
 
   /* ---- Cash path → Netlify Function ---- */
@@ -682,11 +786,13 @@
           saveCart([]);
           window.location.href = json.url;
         } else {
+          alert(json.error || 'Nie udało się rozpocząć płatności. Spróbuj ponownie.');
           btn.disabled = false;
           updateSubmitLabel();
         }
       })
       .catch(function () {
+        alert('Błąd połączenia. Sprawdź internet i spróbuj ponownie.');
         btn.disabled = false;
         updateSubmitLabel();
       });
