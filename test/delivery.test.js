@@ -127,3 +127,19 @@ test('odbiór osobisty nie pyta Google i nie ma opłaty', async () => {
   assert.strictEqual(r.statusCode, 200);
   assert.strictEqual(stripeCalls[0].line_items.length, 1);
 });
+
+test('dane do faktury trafiają do płatności, a błędny NIP zatrzymuje zamówienie', async () => {
+  const faktura = { nip: '526-587-76-35', nazwa: 'Firma X', ulica: 'ul. A 1', kod: '70-001', miasto: 'Szczecin' };
+  stripeCalls = [];
+  const ok = await checkout(order({ dostawa: 'Odbiór osobisty', faktura }));
+  assert.strictEqual(ok.statusCode, 200);
+  assert.strictEqual(stripeCalls[0].metadata.faktura_nip, '5265877635');
+  assert.strictEqual(stripeCalls[0].metadata.faktura_tryb, 'recznie'); // KSeF nie jest tu skonfigurowany
+
+  const bad = await checkout(order({ dostawa: 'Odbiór osobisty', faktura: { ...faktura, nip: '123' } }));
+  assert.strictEqual(bad.statusCode, 400);
+  assert.strictEqual(stripeCalls.length, 1);
+
+  await checkout(order({ dostawa: 'Odbiór osobisty' }));
+  assert.ok(!('faktura_tryb' in stripeCalls[1].metadata));
+});

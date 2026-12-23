@@ -41,6 +41,15 @@ exports.handler = async function (event) {
     zyczenia:              m.zyczenia || '',
     uwagi:                 m.uwagi || '',
   };
+  if (m.faktura_tryb) {
+    orderData.faktura = m.faktura_tryb === 'ksef' ? 'tak, wystawi się sama w KSeF' : 'tak, DO WYSTAWIENIA RĘCZNIE';
+    orderData.dane_do_faktury = [
+      m.faktura_nazwa,
+      'NIP ' + m.faktura_nip,
+      m.faktura_ulica,
+      m.faktura_kod + ' ' + m.faktura_miasto,
+    ].join(', ');
+  }
 
   try {
     await fetch('https://formspree.io/f/' + process.env.FORMSPREE_FORM_ID, {

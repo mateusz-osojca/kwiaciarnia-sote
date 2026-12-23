@@ -1,5 +1,20 @@
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 const { quoteDelivery, DeliveryError } = require('../lib/delivery');
+const { parseInvoiceData, InvoiceDataError } = require('../lib/invoice-data');
+const { getKsefConfig } = require('../lib/ksef-config');
+
+/* Dane do faktury w metadanych płatności; faktury wystawia potem funkcja ksef-invoices */
+function invoiceMetadata(invoice) {
+  if (!invoice) return {};
+  return {
+    faktura_tryb:   getKsefConfig() ? 'ksef' : 'recznie',
+    faktura_nip:    invoice.nip,
+    faktura_nazwa:  invoice.nazwa,
+    faktura_ulica:  invoice.ulica,
+    faktura_kod:    invoice.kod,
+    faktura_miasto: invoice.miasto,
+  };
+}
 
 /* ── Authoritative price table – never trust the browser ── */
 const SIZE_PRICES = { XS: 100, S: 150, M: 250, L: 350, XL: 450, XXL: 650 };
@@ -21,6 +36,7 @@ exports.handler = async function (event) {
       };
     }
 
+    const invoice = parseInvoiceData(data.faktura);
     const line_items = [];
 
     for (const item of items) {
@@ -55,7 +71,7 @@ exports.handler = async function (event) {
       line_items.push({
         price_data: {
           currency: 'pln',
-          product_data: { name: 'Dostawa (' + quote.distance + ')' },
+          product_data: { name: 'Dostawa (' + quote.distance + ')', metadata: { typ: 'dostawa' } },
           unit_amount: quote.fee * 100,
         },
         quantity: 1,
@@ -81,6 +97,7 @@ exports.handler = async function (event) {
         bilecik:         data.bilecik || '',
         zyczenia:        (data.zyczenia || '').substring(0, 500),
         uwagi:           (data.uwagi || '').substring(0, 500),
+        ...invoiceMetadata(invoice),
       },
       success_url: process.env.URL + '/potwierdzenie.html',
       cancel_url:  process.env.URL + '/sklep.html',
@@ -92,6 +109,13 @@ exports.handler = async function (event) {
       body: JSON.stringify({ url: session.url }),
     };
   } catch (err) {
+    if (err instanceof InvoiceDataError) {
+      return {
+        statusCode: 400,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ error: err.message }),
+      };
+    }
     if (err instanceof DeliveryError) {
       return {
         statusCode: err.statusCode,
