@@ -7,13 +7,22 @@ const ENVIRONMENTS = {
   demo: { api: 'https://api-demo.ksef.mf.gov.pl/v2', qr: 'https://qr-demo.ksef.mf.gov.pl' },
   prod: { api: 'https://api.ksef.mf.gov.pl/v2', qr: 'https://qr.ksef.mf.gov.pl' },
 };
+const SELLER = {
+  nip: '9552221519',
+  name: 'Kwiaciarnia Sote Ada Kepa',
+  address1: 'ul. Ks. Bogusława 42/2a',
+  address2: '70-440 Szczecin',
+};
 const FLOWERS_VAT = 8; // bukiety i kwiaty cięte
 const DELIVERY_VAT_RATES = ['23', '8'];
 
 function getKsefConfig(env = process.env) {
   const name = env.KSEF_SRODOWISKO;
   const urls = Object.hasOwn(ENVIRONMENTS, name || '') ? ENVIRONMENTS[name] : null;
-  if (!urls || !env.KSEF_TOKEN || !env.KSEF_NIP || !env.KSEF_SPRZEDAWCA || !DELIVERY_VAT_RATES.includes(env.KSEF_VAT_DOSTAWA)) {
+  /* W testowym KSeF nie wolno używać prawdziwych danych, więc sprzedawca jest tam zmyślony */
+  const seller = name === 'prod' ? SELLER
+    : { nip: env.KSEF_NIP_TESTOWY, name: 'Testowa Kwiaciarnia', address1: 'ul. Zmyślona 1', address2: '00-001 Warszawa' };
+  if (!urls || !env.KSEF_TOKEN || !seller.nip || !DELIVERY_VAT_RATES.includes(env.KSEF_VAT_DOSTAWA)) {
     return null;
   }
   /* Prawdziwe zamówienia tylko do prawdziwego KSeF, testowe płatności tylko do testowego */
@@ -28,12 +37,7 @@ function getKsefConfig(env = process.env) {
     qrUrl: urls.qr,
     token: env.KSEF_TOKEN,
     vatRates: { flowers: FLOWERS_VAT, delivery: Number(env.KSEF_VAT_DOSTAWA) },
-    seller: {
-      nip: env.KSEF_NIP,
-      name: env.KSEF_SPRZEDAWCA,
-      address1: 'ul. Ks. Bogusława 42/2a',
-      address2: '70-440 Szczecin',
-    },
+    seller,
   };
 }
 

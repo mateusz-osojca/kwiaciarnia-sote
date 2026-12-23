@@ -8,8 +8,7 @@ const { buildInvoiceXml } = require('../netlify/lib/ksef-xml');
 const { processInvoices } = require('../netlify/lib/invoicing');
 
 const env = {
-  KSEF_SRODOWISKO: 'prod', KSEF_TOKEN: 't', KSEF_NIP: '5265877635', KSEF_SPRZEDAWCA: 'Jan Testowy Kwiaty',
-  KSEF_VAT_DOSTAWA: '23', STRIPE_SECRET_KEY: 'sk_live_x',
+  KSEF_SRODOWISKO: 'prod', KSEF_TOKEN: 't', KSEF_VAT_DOSTAWA: '23', STRIPE_SECRET_KEY: 'sk_live_x',
 };
 const config = getKsefConfig(env);
 const now = new Date('2027-01-05T12:00:00Z');
@@ -36,7 +35,10 @@ test('KSeF działa tylko z kompletem ustawień i pasującym trybem Stripe', () =
   assert.ok(config);
   for (const name of Object.keys(env)) assert.strictEqual(getKsefConfig({ ...env, [name]: '' }), null, name);
   assert.strictEqual(getKsefConfig({ ...env, KSEF_SRODOWISKO: 'test' }), null);
-  assert.ok(getKsefConfig({ ...env, KSEF_SRODOWISKO: 'test', STRIPE_SECRET_KEY: 'sk_test_x' }));
+  assert.ok(isValidNip(config.seller.nip));
+  const testEnv = { ...env, KSEF_SRODOWISKO: 'test', STRIPE_SECRET_KEY: 'sk_test_x' };
+  assert.strictEqual(getKsefConfig(testEnv), null);
+  assert.strictEqual(getKsefConfig({ ...testEnv, KSEF_NIP_TESTOWY: '5265877635' }).seller.nip, '5265877635');
 });
 
 const invoice = {

@@ -75,9 +75,10 @@ Zmienne w **Netlify → Environment variables** (działają tylko w komplecie, p
 |---------------------------|--------------------------------------------------------------------------------------|
 | `KSEF_SRODOWISKO`         | `prod`; `test` lub `demo` działa tylko z testowym kluczem Stripe                      |
 | `KSEF_TOKEN`              | token z uprawnieniem do wystawiania faktur; oznacz jako **Secret**                    |
-| `KSEF_NIP`                | NIP kwiaciarni, same cyfry                                                           |
-| `KSEF_SPRZEDAWCA`         | pełna nazwa firmy z CEIDG (z imieniem i nazwiskiem właściciela) albo z KRS            |
+| `KSEF_NIP_TESTOWY`        | tylko dla `test` i `demo`: zmyślony NIP sprzedawcy                                    |
 | `KSEF_VAT_DOSTAWA`        | stawka VAT na dostawę: `8` albo `23`; potwierdź ją z księgową                          |
+
+Nazwa, NIP i adres sprzedawcy na fakturze są w pliku `netlify/lib/ksef-config.js`. Token musi być utworzony dla tego samego NIP-u.
 
 Token tworzysz po zalogowaniu do KSeF (Moduł Certyfikatów i Uprawnień). Ma datę ważności, więc zapisz sobie
 przypomnienie o wymianie. Gdy wygaśnie, po prawie dobie przyjdzie mail, że faktura czeka na wysłanie.
